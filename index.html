@@ -171,7 +171,7 @@ const round=(x,st,dir)=>!st?r2(x):r2((dir==='up'?Math.ceil(x/st-1e-9):dir==='dow
 const WID=[90,100,110,120,130,140,150,160,170,180,190,200],LEN=[190,195,200],secObj=p=>co(p.id[0]).secs.find(x=>x.id===p.sec)||{},isM=p=>p.kind==='m';
 const wids=p=>p.wid?.length?p.wid:secObj(p).wid?.length?secObj(p).wid:WID,lens=p=>p.lens?.length?p.lens:LEN,slen=p=>lens(p).join('/');
 const nums=t=>[...new Set((dig(t).match(/\d+(\.\d+)?/g)||[]).map(Number))].filter(n=>n>0&&n<10000).sort((a,b)=>a-b);
-const sizeP=(p,w)=>p.sz?.[w]?.price??(p.price==null?null:r2(p.price*w/100));
+const whole=v=>v>=100?Math.round(v+1e-6):r2(v),sizeP=(p,w)=>p.sz?.[w]?.price??(p.price==null?null:whole(p.price*w/100));
 const sizeC=(p,w,l)=>p.sz?.[w]?.c?.[l]||(l===lens(p)[0]?p.sz?.[w]?.code:'')||'';
 const allSz=p=>wids(p).flatMap(w=>lens(p).map(l=>[w,l])),skey=(p,w,l)=>p.id+'_w'+w+'x'+l;
 const gOf=(p,c)=>{for(const k of[p.id,p.sub,p.sec])if(k&&c.as?.[k]&&c.g?.[c.as[k]])return c.as[k];return''};
@@ -293,7 +293,7 @@ function sheet(h,save,ok='حفظ'){D.innerHTML=`<form id="df">${h}<div class="en
 D.addEventListener('submit',e=>{e.preventDefault();if(onSave&&onSave(new FormData(e.target),e.target)===false)return;D.close();render()});
 D.addEventListener('click',e=>{if(e.target===D)return D.close();const m=e.target.closest('[data-m]');if(m){D.close();A[m.dataset.m](m)}});
 let MG=null;/* شبكة العروض والأطوال */
-const drawSz=()=>{const v=num($('#mprice')?.value);document.querySelectorAll('#msz [data-mp]').forEach(x=>x.placeholder=v==null?'السعر':fmt(r2(v*x.dataset.mp/100)))};
+const drawSz=()=>{const v=num($('#mprice')?.value);document.querySelectorAll('#msz [data-mp]').forEach(x=>x.placeholder=v==null?'السعر':fmt(whole(v*x.dataset.mp/100)))};
 function drawGrid(){const g=$('#msz');if(!g||!MG)return;if(!MG.lens.includes(MG.cur))MG.cur=MG.lens[0];const n=l=>MG.wid.filter(w=>MG.c[w+'x'+l]).length;g.innerHTML=`<small style="display:block;margin:10px 0 6px">باركودات طول:</small>${seg('glen',MG.cur,MG.lens.map(l=>[l,`<span class="num">${l}</span> <small class="num" style="color:inherit">${n(l)}/${MG.wid.length}</small>`]))}<div class="mr" style="color:var(--dim);font-size:14px"><span>العرض</span><span>السعر</span><span>الباركود</span></div>${MG.wid.map(w=>`<div class="mr"><b class="num">${w}</b><input class="num" inputmode="decimal" data-mp="${w}" aria-label="سعر عرض ${w}" value="${esc(MG.p[w]??'')}"><input class="num" inputmode="numeric" data-mc="${w}x${MG.cur}" placeholder="الباركود" aria-label="باركود ${w}*${MG.cur}" value="${esc(MG.c[w+'x'+MG.cur]||'')}"></div>`).join('')}`;drawSz()}
 const showPt=()=>{const t=document.querySelector('#df [name=pt]:checked')?.value;document.querySelectorAll('#df [data-pt]').forEach(x=>x.hidden=x.dataset.pt!==t);const l=$('#plab');if(l)l.textContent=t==='m'?`سعر المتر، يعني عرض 100 (${co().cur})`:`سعر المستهلك (${co().cur})`};
 const onlyUI=(p,pre)=>{const l=clients(),on=p.only||(pre?[pre]:[]);return l.length?`<details ${on.length?'open':''}><summary style="min-height:44px;padding:10px 0">صنف خاص بعميل معيّن</summary><small>إذا اخترت عميل، الصنف بيظهر بقائمته فقط وما بيطلع بقائمة التجار ولا عند غيره.</small>${l.map(c=>`<label class="t"><input type="checkbox" name="only" value="${esc(c.id)}" ${on.includes(c.id)?'checked':''}>${esc(c.name)}</label>`).join('')}</details>`:''};
@@ -628,15 +628,16 @@ function tables(sheets){const o=[];for(const s of sheets){let m=null,cur=null,ti
 for(let y=0;y<s.length;y++){const row=s[y].map(v=>String(v??'').trim()),full=row.filter(Boolean);if(!full.length)continue;
 const wi=row.findIndex(v=>nh(v)==='عرض'),names=row.map((v,i)=>[v,i]).filter(([v,i])=>v&&i!==wi&&nh(v)!=='طول');
 if(wi>=0&&names.length>1&&!row.some(v=>FLD.slice(0,20).some(([k,r])=>!/^(w|len|wids|lens)$/.test(k)&&r.test(nh(v))))){const md=names.map(([v,i])=>({name:v.replace(/\s+/g,' '),i,x:[],p:{}}));for(y++;y<s.length;y++){const w=num(s[y][wi]);if(w){md.forEach(d=>{const v=num(s[y][d.i]);if(v!=null)d.p[w]=v})}else if(md.some(d=>Object.keys(d.p).length)){if(s[y].some(v=>/[^\d\s]/.test(String(v??'')))){y--;break}}else md.forEach(d=>{const v=String(s[y][d.i]??'').trim();if(v)d.x.push(v)})}
-const t=[];md.forEach(d=>{const ws=Object.keys(d.p).map(Number);if(!ws.length)return;const w0=d.p[100]!=null?100:ws[0],me=r2(d.p[w0]*100/w0),hi=d.x.findIndex(v=>/\d\s*(cm|سم)|(cm|سم)\s*\d/i.test(v)),h=hi>=0?d.x.splice(hi,1)[0]:'';t.push({model:d.name,en:d.x[0]||'',typ:d.x.slice(1).join(' '),h,meter:String(me),_t:title,_sz:Object.fromEntries(ws.filter(w=>Math.abs(d.p[w]-me*w/100)>.5).map(w=>[w,d.p[w]])),_w:ws})});if(t.length)o.push(t);m=null;title='';continue}
+const t=[];md.forEach(d=>{const ws=Object.keys(d.p).map(Number);if(!ws.length)return;const w0=d.p[100]!=null?100:ws[0],me=r2(d.p[w0]*100/w0),hi=d.x.findIndex(v=>/\d\s*(cm|سم)|(cm|سم)\s*\d/i.test(v)),h=hi>=0?d.x.splice(hi,1)[0]:'';t.push({model:d.name,en:d.x[0]||'',typ:d.x.slice(1).join(' '),h,meter:String(me),_t:title,_sz:Object.fromEntries(ws.filter(w=>Math.abs(d.p[w]-whole(me*w/100))>.01).map(w=>[w,d.p[w]])),_w:ws})});if(t.length)o.push(t);m=null;title='';continue}
 const h=head(row);if(h){m=h;cur=[];o.push(cur);cur.t=title;title='';continue}
 const txt=full.filter(v=>/[^\d\s\/\-.:]/.test(v)&&!/تاريخ|صفحه|صفحة/.test(v));
 if(full.length<=3&&txt.length&&!(m&&(row[m.code]||row[m.main]||row[m.model]))){if(txt[0].length<45)title=txt[0];continue}
 if(m){const x={_t:cur.t};for(const k in m)x[k]=row[m[k]]||'';cur.push(x)}}}return o.filter(t=>t.length)}
 const WL=(r,p)=>{const m=dig(r.size||'').match(/(\d+)\s*[*x×]\s*(\d+)/i),w=num(r.w)??(m?+m[1]:num(r.size)),l=num(r.len)??(m?+m[2]:null);return[w,l??lens(p)[0]]};
 async function open2(file){try{const t=tables(await readX(file));if(!t.length){toast('ما لقينا جدول بالملف. لازم يكون في عمود «الباركود» أو «العرض».');return null}return t}catch(e){console.warn(e);toast('تعذّرت قراءة الملف. احفظه بصيغة xlsx وجرّب من جديد.');return null}}
+const nk=(n,z)=>'n:'+nh(dig(n||''))+'|'+nh(dig(z||'')).replace(/\s/g,'');
 async function impProducts(file){const t=await open2(file);if(!t)return;
-const cur=items(),by={},secs=structuredClone(co().secs),ch={},st={add:0,upd:0,price:[],col:0,skip:0};cur.forEach(p=>{if(p.code)by[p.code]=p;if(isM(p))by['m:'+nh(p.name)]=p});let ord=Math.max(0,...cur.map(p=>p.ord||0))+1;const secs0=JSON.stringify(secs),nsec=new Set;const cl=clients();
+const cur=items(),by={},secs=structuredClone(co().secs),ch={},st={add:0,upd:0,price:[],col:0,skip:0};cur.forEach(p=>{if(p.code)by[p.code]=p;if(isM(p))by['m:'+nh(p.name)]=p;else{const k=nk(p.name,p.size);by[k]=k in by?null:p}});let ord=Math.max(0,...cur.map(p=>p.ord||0))+1;const secs0=JSON.stringify(secs),nsec=new Set;const cl=clients();
 const findS=(l,n)=>{let s=l.find(x=>nh(x.name)===nh(n));if(!s){l.push(s={id:uid(),name:n,subs:[]});nsec.add(n)}return s};
 const place=(n,r)=>{if(r.sec){const s=findS(secs,r.sec);if(n.sec!==s.id){n.sec=s.id;n.sub=''}if(r.sub)n.sub=findS(s.subs||=[],r.sub).id}
 else if(!n.sec&&r._t){for(const s of secs){if(nh(s.name)===nh(r._t)){n.sec=s.id;return}const u=(s.subs||[]).find(u=>nh(u.name)===nh(r._t));if(u){n.sec=s.id;n.sub=u.id;return}}n.sec=findS(secs,r._t).id}
@@ -648,8 +649,8 @@ const n=ch[p.id]||(ch[p.id]=structuredClone(p));for(const k of['en','typ','h','d
 const v=num(r.meter);if(v!=null&&v!==n.price){if(!p._n&&p.price!=null){n.prev=p.price;st.price.push([n.name+' (المتر)',p.price,v])}n.price=v;n.at=today()}
 if(r._sz){n.sz={...n.sz};for(const w of r._w){if(r._sz[w]!=null)n.sz[w]={...n.sz[w],price:r._sz[w]};else if(n.sz[w]?.price!=null)n.sz[w]={...n.sz[w],price:null}}const x=[...r._w].sort((a,b)=>a-b);if(!eq(x,wids(n)))n.wid=x}
 if(num(r.w)||r.size){const[w,l]=WL(r,n),c=bc(r.code||''),sp=num(r.sp);if(w&&(c||sp!=null)){if(!wids(n).includes(w))n.wid=[...wids(n),w].sort((a,b)=>a-b);if(!lens(n).includes(l))n.lens=[...lens(n),l].sort((a,b)=>a-b);if(c&&sizeC(n,w,l)!==c)n.sz={...n.sz,[w]:{...n.sz?.[w],c:{...n.sz?.[w]?.c,[l]:c}}};if(sp!=null&&n.sz?.[w]?.price!==sp)n.sz={...n.sz,[w]:{...n.sz?.[w],price:sp}}}}continue}
-const isC=!!(r.color&&(r.ccode||r.main)),code=bc(r.main||r.code||'');if(!code){if(Object.values(r).some(Boolean))st.skip++;continue}
-let p=by[code];if(!p){if(!r.name){st.skip++;continue}p=by[code]={id:ui.co+uid(),name:r.name,code,desc:'',pcs:null,sec:'',sub:'',price:null,colors:[],ord:ord++,_n:1};ch[p.id]={...p};st.add++}
+const isC=!!(r.color&&(r.ccode||r.main)),code=bc(r.main||r.code||''),k0=code||nk(r.name,r.size);if(!code&&(!r.name||isC||by[k0]===null)){if(Object.entries(r).some(([k,v])=>k!=='_t'&&v))st.skip++;continue}
+let p=by[k0];if(!p){if(!r.name){st.skip++;continue}p=by[k0]={id:ui.co+uid(),name:r.name,code,desc:'',pcs:null,sec:'',sub:'',price:null,colors:[],ord:ord++,_n:1};ch[p.id]={...p};st.add++}
 const n=ch[p.id]||(ch[p.id]=structuredClone(p));if(r.name)n.name=r.name;if(r.desc)n.desc=r.desc;if(num(r.pcs)!=null)n.pcs=num(r.pcs);if(r.size)n.size=r.size;place(n,r);
 const v=num(r.price);if(v!=null&&v>=0&&v!==n.price){if(!p._n&&p.price!=null){n.prev=p.price;st.price.push([n.name,p.price,v])}n.price=v;n.at=today()}
 if(isC){const cc=bc(r.ccode||r.code||''),e=n.colors.find(x=>nh(x.name)===nh(r.color));if(e){if(cc&&e.code!==cc){e.code=cc;st.col++}}else{n.colors=[...n.colors,{id:uid(),name:r.color,code:cc}];st.col++}}}
