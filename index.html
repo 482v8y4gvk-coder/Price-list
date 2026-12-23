@@ -696,8 +696,9 @@ const v=num(r.meter);if(v!=null&&v!==n.price){if(!p._n&&p.price!=null){n.prev=p.
 if(r._sz){n.sz={...n.sz};for(const w of r._w){if(r._sz[w]!=null)n.sz[w]={...n.sz[w],price:r._sz[w]};else if(n.sz[w]?.price!=null)n.sz[w]={...n.sz[w],price:null}}const x=[...r._w].sort((a,b)=>a-b);if(!eq(x,wids(n)))n.wid=x}
 if(num(r.w)||r.size){const[w,l]=WL(r,n),c=bc(r.code||''),sp=num(r.sp);if(w&&(c||sp!=null)){if(!wids(n).includes(w))n.wid=[...wids(n),w].sort((a,b)=>a-b);if(!lens(n).includes(l))n.lens=[...lens(n),l].sort((a,b)=>a-b);if(c&&sizeC(n,w,l)!==c)n.sz={...n.sz,[w]:{...n.sz?.[w],c:{...n.sz?.[w]?.c,[l]:c}}};if(sp!=null&&n.sz?.[w]?.price!==sp)n.sz={...n.sz,[w]:{...n.sz?.[w],price:sp}}}}continue}
 const isC=!!(r.color&&(r.ccode||r.main)),code=bc(r.main||r.code||''),k0=code||nk(r.name,r.size);if(!code&&(!r.name||isC||by[k0]===null)){if(Object.entries(r).some(([k,v])=>k!=='_t'&&v))st.skip++;continue}
+if(code&&!by[code]&&r.name){const q=by[nk(r.name,r.size)];if(q&&!q.code)by[code]=q}
 let p=by[k0];if(!p){if(!r.name){st.skip++;continue}p=by[k0]={id:ui.co+uid(),name:r.name,code,desc:'',pcs:null,sec:'',sub:'',price:null,colors:[],ord:ord++,_n:1};ch[p.id]={...p};st.add++}
-const n=ch[p.id]||(ch[p.id]=structuredClone(p));if(r.name)n.name=r.name;if(r.desc)n.desc=r.desc;if(num(r.pcs)!=null)n.pcs=num(r.pcs);if(r.size)n.size=r.size;place(n,r);
+const n=ch[p.id]||(ch[p.id]=structuredClone(p));if(r.name)n.name=r.name;if(code&&!n.code)n.code=code;if(r.desc)n.desc=r.desc;if(num(r.pcs)!=null)n.pcs=num(r.pcs);if(r.size)n.size=r.size;place(n,r);
 const v=num(r.price);if(v!=null&&v>=0&&v!==n.price){if(!p._n&&p.price!=null){n.prev=p.price;st.price.push([n.name,p.price,v])}n.price=v;n.at=today()}
 if(isC){const cc=bc(r.ccode||r.code||''),e=n.colors.find(x=>nh(x.name)===nh(r.color));if(e){if(cc&&e.code!==cc){e.code=cc;st.col++}}else{n.colors=[...n.colors,{id:uid(),name:r.color,code:cc}];st.col++}}}
 const list=Object.values(ch).filter(n=>{const p=cur.find(x=>x.id===n.id);const d=!p||JSON.stringify(n)!==JSON.stringify(p);if(p&&d)st.upd++;return d});
