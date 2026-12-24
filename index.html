@@ -39,7 +39,6 @@ textarea{min-height:76px}:focus-visible{outline:3px solid var(--hot);outline-off
 header{color:#fff;background:repeating-linear-gradient(90deg,transparent 0 22px,#ffffff1c 22px 27px,transparent 27px 30px,#ffffff30 30px 31px,transparent 31px 34px),var(--brand)}
 #shell{position:fixed;inset:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr);background:linear-gradient(var(--brand),var(--brand)) top/100% env(safe-area-inset-top,0px) no-repeat,var(--bg);padding-top:env(safe-area-inset-top,0px)}
 body{overflow-wrap:break-word}button,nav,header,summary,.seg,.gh,.chips,.so,.tag,label{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea,.num{-webkit-user-select:text;user-select:text}.pgb img{-webkit-touch-callout:none;pointer-events:none}
-#shell{bottom:var(--kb,0px)!important}.kb nav,.kb .fab{display:none!important}.kb dialog:not(#vw){max-height:calc(100dvh - var(--kb,0px) - env(safe-area-inset-top,0px) - 14px)!important;margin-bottom:var(--kb,0px)!important}
 #sc{overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:96px;position:relative}
 header .wrap{padding-block:9px;display:flex;align-items:center;gap:12px}
 header h1{font-size:18px;display:none}#net{font-size:13px;background:#0005;border-radius:8px;padding:2px 9px;flex:none}#net[hidden]{display:none}
@@ -512,9 +511,8 @@ const tick=()=>{if(!drag)return;const y=drag.y,m=70;const sc=drag.x.closest('dia
 const place=()=>{const x=drag.x;for(const o of x.parentNode.children){if(o===x)continue;const b=o.getBoundingClientRect(),mid=b.top+b.height/2,me=x.compareDocumentPosition(o)&Node.DOCUMENT_POSITION_FOLLOWING;if(me&&drag.y>mid)o.after(x);else if(!me&&drag.y<mid){o.before(x);break}}};tick()});
 document.addEventListener('pointermove',e=>{if(drag)drag.y=e.clientY});
 const endDrag=()=>{if(!drag)return;const x=drag.x;cancelAnimationFrame(drag.r);drag=null;x.classList.remove('drag');if(x.isConnected&&!x.dataset.lk)applyOrder([...x.parentNode.children].map(n=>n.dataset.id));if(wait)render()};addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
-/* الكيبورد على الآيباد بيزيح الصفحة: منصغّر الشاشة لفوقه، ومنرجّعها لمحلها لما يسكّر */
-{const V2=window.visualViewport,R=document.documentElement;let t0;const fit=()=>{if(!V2||V2.scale>1.05)return;const kb=Math.max(0,Math.round(innerHeight-V2.height-V2.offsetTop)),on=kb>120;R.style.setProperty('--kb',(on?kb:0)+'px');R.classList.toggle('kb',on);const a=document.activeElement;if(on&&a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))a.scrollIntoView({block:'nearest'});if(!on&&(scrollY||scrollX||document.body.scrollTop)){scrollTo(0,0);document.body.scrollTop=0}};
-const later2=()=>{clearTimeout(t0);t0=setTimeout(fit,80)};V2?.addEventListener('resize',later2);V2?.addEventListener('scroll',later2);document.addEventListener('focusout',()=>setTimeout(fit,250));addEventListener('orientationchange',()=>setTimeout(fit,400))}
+/* الكيبورد على الآيباد ممكن يزيح الصفحة: منرجّعها لمحلها بعد ما تخلص الكتابة، وما منغيّر حجم الشاشة أبداً */
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)&&(scrollX||scrollY))scrollTo(0,0)},300));
 let picked;const pick=(ac,f)=>{const i=$('#file');i.accept=ac;i.value='';picked=f;i.click()};
 $('#file').addEventListener('change',e=>{e.stopPropagation();if(e.target.files[0])picked(e.target.files[0])});
 addEventListener('claude:export',e=>{if($('#rows'))e.detail.setRows('#rows',items().map(p=>({'الباركود':p.code||'','المنتج':p.name,'المجموعة':secName(p.sec),'المحتويات':p.desc||'','القطع':String(p.pcs??''),'سعر المستهلك':String(p.price??'')})))});
